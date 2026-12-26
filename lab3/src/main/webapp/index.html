@@ -368,19 +368,12 @@
                         <button class="btn btn-sm btn-outline-secondary" onclick="downloadSampleJson()">Скачать пример JSON</button>
                     </div>
                     <div class="card-body">
-                        <p class="small text-muted mb-2">
-                            Двухфазная фиксация (2PC): БД (<code>PREPARE / flush</code>) + MinIO (<code>tmp/</code>) → коммит обоих. При любой ошибке откатываются и БД, и MinIO.
-                        </p>
+
                         <div class="input-group mb-2">
                             <input type="file" class="form-control" id="importFileInput" accept=".json,application/json">
                             <button class="btn btn-primary" onclick="uploadImportFile()">Загрузить</button>
                         </div>
-                        <div class="form-check small">
-                            <input class="form-check-input" type="checkbox" id="failBetweenCheck">
-                            <label class="form-check-label text-danger" for="failBetweenCheck">
-                                Симулировать <code>RuntimeException</code> между БД и MinIO (для этого запроса)
-                            </label>
-                        </div>
+
                         <div id="importResultAlert" class="d-none"></div>
                     </div>
                 </div>
@@ -421,17 +414,17 @@
                 </div>
 
                 <div class="card shadow-sm border-danger">
-                    <div class="card-header fw-bold py-1 bg-danger bg-opacity-10">Тесты отказов 2PC (ADMIN)</div>
+                    <div class="card-header fw-bold py-1 bg-danger bg-opacity-10">Тесты отказов 2pc</div>
                     <div class="card-body py-2 small">
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="chaosDbDownSwitch" onchange="toggleChaosDbDown()">
-                            <label class="form-check-label" for="chaosDbDownSwitch">Демо №2: Имитировать отказ БД</label>
+                            <label class="form-check-label" for="chaosDbDownSwitch">Имитировать отказ бд</label>
                         </div>
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="chaosFailBetweenSwitch" onchange="toggleChaosFailBetween()">
-                            <label class="form-check-label" for="chaosFailBetweenSwitch">Демо №3: Глобальный <code>RuntimeException</code> между БД и MinIO</label>
+                            <label class="form-check-label" for="chaosFailBetweenSwitch">Глобальный runtimeException между бд и MinIO</label>
                         </div>
-                        <div class="text-muted mt-1">Демо №1 (отказ MinIO): выполни <code>docker stop minio</code> / <code>docker start minio</code>.</div>
+
                     </div>
                 </div>
             </div>
@@ -439,7 +432,7 @@
 
         <div class="card shadow-sm">
             <div class="card-header fw-bold d-flex justify-content-between align-items-center">
-                <span>История операций импорта (USER видит только свои, ADMIN — все)</span>
+                <span>История операций импорта </span>
                 <button class="btn btn-sm btn-outline-primary" onclick="loadImportHistory()">Обновить</button>
             </div>
             <div class="card-body p-2">

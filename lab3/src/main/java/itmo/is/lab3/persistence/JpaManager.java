@@ -43,7 +43,7 @@ public class JpaManager {
         cfg.setDriverClassName("org.postgresql.Driver");
         cfg.setPoolName("WorkerHikariPool");
 
-        // Параметры пула HikariCP
+        // Параметры пула hikaricp
         cfg.setMaximumPoolSize(20);
         cfg.setMinimumIdle(4);
         cfg.setConnectionTimeout(10_000);
@@ -69,7 +69,7 @@ public class JpaManager {
     public EntityManager em() {
         EntityManager current = emStack.get().peek();
         if (current == null) {
-            throw new IllegalStateException("Нет активного EntityManager (вызовите inRead / inTx)");
+            throw new IllegalStateException("Нет активного EntityManager");
         }
         return current;
     }
@@ -115,7 +115,7 @@ public class JpaManager {
         inTx(level, () -> { action.run(); return null; });
     }
 
-    // Ручное управление для 2PC (фаза 1: begin/flush, фаза 2: commit/rollback)
+    // ручное управление для 2PC
     public EntityManager openManualTx(IsolationLevel level) {
         checkDbAvailable();
         EntityManager em = emf.createEntityManager();

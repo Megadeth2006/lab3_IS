@@ -1,1 +1,1 @@
-    ssh -t -p 2222 -L 41885:helios.cs.ifmo.ru:41885 s465635@se.ifmo.ru "bash ~/wildfly/wildfly-21.0.0.Final/bin/standalone.sh"
+ssh -t -p 2222 -L 41885:helios.cs.ifmo.ru:41885 -R 19450:localhost:9000 s465635@se.ifmo.ru "bash -lc 'chmod +x ~/wildfly/wildfly-21.0.0.Final/bin/*.sh && ~/wildfly/wildfly-21.0.0.Final/bin/standalone.sh'"

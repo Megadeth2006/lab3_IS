@@ -23,7 +23,6 @@ public class ImportHistoryService {
     @Inject private ImportHistoryRepository historyRepo;
     @Inject private UserRepository userRepo;
 
-    // Отдельная новая транзакция (аналог REQUIRES_NEW)
     public ImportHistoryDto recordSuccess(Long userId, int addedCount, String fileName, String objectKey) {
         return jpa.inNewTx(() -> {
             ImportHistory h = new ImportHistory();
@@ -37,7 +36,6 @@ public class ImportHistoryService {
         });
     }
 
-    // Отдельная новая транзакция (аналог REQUIRES_NEW) — сохраняется даже после отката 2PC!
     public ImportHistoryDto recordFailure(Long userId, String errorMessage, String fileName) {
         final String msg = (errorMessage != null && errorMessage.length() > 1900)
                 ? errorMessage.substring(0, 1900)

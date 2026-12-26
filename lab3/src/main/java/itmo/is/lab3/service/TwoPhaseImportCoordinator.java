@@ -39,52 +39,50 @@ public class TwoPhaseImportCoordinator {
         try {
             String jsonContent = new String(fileBytes, StandardCharsets.UTF_8);
 
-            // ========== ФАЗА 1 (PREPARE): Подготовка БД (без commit) ==========
+            // подготовка бд (без commit)
             em = jpa.openManualTx(isolationConfig.getCurrentLevel());
             createdWorkerIds = importService.prepareImportInCurrentTx(jsonContent);
-            em.flush(); // БД проверила ограничения, но ещё НЕ зафиксировала!
+            em.flush(); // БД проверила ограничения, но не фиксируем пока
 
-            // ========== Симуляция ошибки бизнес-логики между БД и MinIO (Демо №3) ==========
             if (forceFailBetween || chaosConfig.isFailBetweenSources()) {
                 throw new RuntimeException("Симуляция ошибки бизнес-логики (RuntimeException) между БД и MinIO");
             }
 
-            // ========== ФАЗА 1 (PREPARE): Загрузка файла во временную папку MinIO (tmp/) ==========
+            // загрузка файла во временную папку MinIO
             stagingKey = minio.uploadStaging(txId, safeFileName, fileBytes, "application/json");
 
-            // ========== ФАЗА 2A (COMMIT): Фиксация транзакции БД ==========
+            // фиксация транзакции
             jpa.commitManualTx(em);
             dbCommitted = true;
             jpa.closeManualTx(em);
             em = null;
 
-            // ========== ФАЗА 2B (COMMIT): Перенос tmp/ -> imports/ в MinIO ==========
+            // перенос tmp/ в imports/ в MinIO
             minio.commitFile(stagingKey, finalKey);
-            stagingKey = null; // уже перенесён
+            stagingKey = null;
 
-            // Запись успешного импорта (с именем файла и ключом для скачивания)
+            // запись успешного импорта
             return historyService.recordSuccess(user.getId(), createdWorkerIds.size(), safeFileName, finalKey);
 
         } catch (Exception e) {
             LOG.warning("[2PC ABORT txId=" + txId + "] " + e.getMessage());
 
-            // Откат БД (если ещё не закоммитили)
+            // откат бд (если ещё не закоммитили)
             if (em != null) {
                 jpa.rollbackAndCloseManualTx(em);
             }
 
-            // Откат MinIO (удаляем временный файл tmp/ или финальный, если успел скопироваться)
+            // откат MinIO
             if (stagingKey != null) {
                 minio.deleteQuietly(stagingKey);
             }
 
-            // Компенсирующий откат БД (если БД уже успела закоммититься, а MinIO упал в фазе 2B!)
+            // компенсирующий откат БД (если БД уже успела закоммититься, а MinIO упал)
             if (dbCommitted && createdWorkerIds != null && !createdWorkerIds.isEmpty()) {
                 compensateDeleteImportedWorkers(createdWorkerIds);
                 minio.deleteQuietly(finalKey);
             }
 
-            // Запись FAILED в историю (если БД доступна!)
             try {
                 historyService.recordFailure(user.getId(), extractMessage(e), safeFileName);
             } catch (Exception histEx) {

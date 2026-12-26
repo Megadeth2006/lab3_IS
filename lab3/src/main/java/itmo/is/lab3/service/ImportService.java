@@ -26,7 +26,7 @@ public class ImportService {
     @Inject private AuxiliaryRepository auxRepo;
     @Inject private Validator validator;
 
-    // Выполняется внутри ручной транзакции, открытой в TwoPhaseImportCoordinator (Фаза 1 Prepare)
+    // выполняется внутри ручной транзакции, открытой в TwoPhaseImportCoordinator (Фаза 1 Prepare)
     public List<Long> prepareImportInCurrentTx(String jsonContent) {
         WorkerImportDto[] items;
         try (Jsonb jsonb = JsonbBuilder.create()) {

@@ -19,11 +19,9 @@ async function uploadImportFile() {
     const formData = new FormData();
     formData.append('file', fileInput.files[0]);
 
-    const failBetweenEl = document.getElementById('failBetweenCheck');
-    const qs = (failBetweenEl && failBetweenEl.checked) ? '?failBetween=true' : '';
 
     try {
-        const res = await fetch(BASE_PATH + '/import-file' + qs, {
+        const res = await fetch(BASE_PATH + '/import-file', {
             method: 'POST',
             headers: {
                 'Authorization': 'Bearer ' + auth.token
@@ -186,7 +184,7 @@ async function toggleChaosDbDown() {
 async function toggleChaosFailBetween() {
     const val = document.getElementById('chaosFailBetweenSwitch').checked;
     try {
-        await apiFetch(`/admin/chaos?failBetween=${val}`, { method: 'POST' });
+        await apiFetch(`/admin/chaos?failBetweenSources=${val}`, { method: 'POST' });
         showToast(val ? 'Симуляция RuntimeException между БД и MinIO ВКЛЮЧЕНА' : 'Симуляция RuntimeException ВЫКЛЮЧЕНА', val ? 'danger' : 'success');
     } catch (e) {
         showToast(e.message, 'danger');
