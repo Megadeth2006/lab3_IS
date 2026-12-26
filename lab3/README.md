@@ -14,6 +14,10 @@ bash wildfly/wildfly-21.0.0.Final/bin/standalone.sh
 psql -U sXXXXXX -d studs -f ./src/resources/db/init.sql
 
 ---
+ssh -t -p 2222 -L 41885:helios.cs.ifmo.ru:41885 -R 19450:localhost:9000 s465635@se.ifmo.ru "bash -lc 'chmod +x ~/wildfly/wildfly-21.0.0.Final/bin/*.sh && ~/wildfly/wildfly-21.0.0.Final/bin/standalone.sh'"
+
+docker run -d --name minio -p 9000:9000 -p 9001:9001 -v minio-data:/data -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin --entrypoint minio elestio/minio:latest server /data --console-address ":9001"
+---
 Доработать ИС из ЛР2 следующим образом:
 
 - Осуществить подключение к базе данных через Connection Pool:

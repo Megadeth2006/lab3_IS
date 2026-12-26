@@ -31,14 +31,16 @@ function renderAuthState() {
     document.getElementById('userControls').classList.toggle('d-none', !isLoggedIn);
 
     if (isLoggedIn) {
-        document.getElementById('currentUserBadge').textContent = `${auth.username} (${auth.role})`;
         const isAdmin = auth.role === 'ADMIN';
+        document.getElementById('currentUserBadge').textContent = `${auth.username} (${auth.role})`;
         document.getElementById('adminIsolationBox').classList.toggle('d-none', !isAdmin);
 
         loadAllAux();
         loadWorkers();
         loadIsolationLevel();
         loadImportHistory();
+        loadCacheStats();
+        if (isAdmin) loadChaosState();
     }
 }
 
@@ -51,6 +53,8 @@ function switchSection(name) {
         loadRatingGroups();
         loadWorkersForOps();
     } else if (name === 'import') {
+        loadCacheStats();
+        loadChaosState();
         loadImportHistory();
         loadIsolationLevel();
     }

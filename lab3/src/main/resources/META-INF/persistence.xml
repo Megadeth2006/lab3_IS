@@ -5,22 +5,32 @@
              xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/persistence
              http://xmlns.jcp.org/xml/ns/persistence/persistence_2_2.xsd">
 
-    <persistence-unit name="WorkerPU" transaction-type="JTA">
-        <jta-data-source>java:/jboss/datasources/PointsDS</jta-data-source>
-        <class>itmo.is.lab3.model.AppUser</class>
-        <class>itmo.is.lab3.model.ImportHistory</class>
+    <persistence-unit name="WorkerPU" transaction-type="RESOURCE_LOCAL">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
         <class>itmo.is.lab3.model.Location</class>
         <class>itmo.is.lab3.model.Address</class>
         <class>itmo.is.lab3.model.Coordinates</class>
         <class>itmo.is.lab3.model.Organization</class>
         <class>itmo.is.lab3.model.Person</class>
         <class>itmo.is.lab3.model.Worker</class>
+        <class>itmo.is.lab3.model.AppUser</class>
+        <class>itmo.is.lab3.model.ImportHistory</class>
+
+        <shared-cache-mode>ENABLE_SELECTIVE</shared-cache-mode>
 
         <properties>
+            <property name="jboss.as.jpa.managed" value="false"/>
             <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQL95Dialect"/>
             <property name="hibernate.hbm2ddl.auto" value="validate"/>
             <property name="hibernate.show_sql" value="false"/>
-            <property name="hibernate.format_sql" value="true"/>
+            <property name="hibernate.cache.use_second_level_cache" value="true"/>
+            <property name="hibernate.cache.use_query_cache" value="true"/>
+            <property name="hibernate.cache.region.factory_class" value="org.infinispan.hibernate.cache.v53.InfinispanRegionFactory"/>
+            <property name="hibernate.cache.infinispan.statistics" value="true"/>
+            <property name="hibernate.cache.infinispan.entity.expiration.lifespan" value="600000"/>
+            <property name="hibernate.cache.infinispan.entity.expiration.max_idle" value="300000"/>
+            <property name="hibernate.generate_statistics" value="true"/>
         </properties>
     </persistence-unit>
 </persistence>

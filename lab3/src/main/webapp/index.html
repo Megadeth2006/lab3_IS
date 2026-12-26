@@ -12,7 +12,7 @@
 <!-- верхнее меню -->
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-3 shadow-sm">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold" href="#">Worker IS (ЛР-2 | 4089)</a>
+        <a class="navbar-brand fw-bold" href="#">Worker IS (ЛР-3)</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -356,41 +356,82 @@
             </div>
         </div>
     </div>
-    <!-- ==================== РАЗДЕЛ 4: ИМПОРТ И ИСТОРИЯ ==================== -->
+
+    <!-- ==================== РАЗДЕЛ 4: ИМПОРТ, MINIO, L2 CACHE И 2PC ==================== -->
     <div id="view-import" class="d-none">
         <div class="row g-3 mb-3">
-            <div class="col-md-7">
+            <!-- Загрузка JSON в MinIO + БД (2PC) -->
+            <div class="col-md-6">
                 <div class="card shadow-sm h-100">
                     <div class="card-header fw-bold d-flex justify-content-between align-items-center">
-                        <span>Массовый импорт объектов (JSON)</span>
+                        <span>Массовый импорт JSON (2PC: PostgreSQL + MinIO)</span>
                         <button class="btn btn-sm btn-outline-secondary" onclick="downloadSampleJson()">Скачать пример JSON</button>
                     </div>
                     <div class="card-body">
-
-                        <div class="input-group">
+                        <p class="small text-muted mb-2">
+                            Двухфазная фиксация (2PC): БД (<code>PREPARE / flush</code>) + MinIO (<code>tmp/</code>) → коммит обоих. При любой ошибке откатываются и БД, и MinIO.
+                        </p>
+                        <div class="input-group mb-2">
                             <input type="file" class="form-control" id="importFileInput" accept=".json,application/json">
-                            <button class="btn btn-primary" onclick="uploadImportFile()">Загрузить и импортировать</button>
+                            <button class="btn btn-primary" onclick="uploadImportFile()">Загрузить</button>
+                        </div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="checkbox" id="failBetweenCheck">
+                            <label class="form-check-label text-danger" for="failBetweenCheck">
+                                Симулировать <code>RuntimeException</code> между БД и MinIO (для этого запроса)
+                            </label>
                         </div>
                         <div id="importResultAlert" class="d-none"></div>
                     </div>
                 </div>
             </div>
 
-            <!-- Переключатель изоляции для ADMIN (удобно при тестировании JMeter) -->
-            <div class="col-md-5 d-none" id="adminIsolationBox">
-                <div class="card shadow-sm h-100 border-info">
-                    <div class="card-header fw-bold bg-info bg-opacity-10">Управление изоляцией транзакций (ADMIN)</div>
-                    <div class="card-body">
-                        <label class="form-label small">Текущий уровень изоляции для транзакций:</label>
-                        <div class="input-group">
+            <!-- Панель ADMIN: Изоляция, L2 Cache и Демо отказов -->
+            <div class="col-md-6 d-none" id="adminIsolationBox">
+                <div class="card shadow-sm mb-2 border-info">
+                    <div class="card-header fw-bold py-1 bg-info bg-opacity-10">Уровень изоляции транзакций (HikariCP)</div>
+                    <div class="card-body py-2">
+                        <div class="input-group input-group-sm">
                             <select class="form-select" id="isolationSelect">
                                 <option value="READ_COMMITTED">READ_COMMITTED</option>
-                                <option value="REPEATABLE_READ">REPEATABLE_READ </option>
+                                <option value="REPEATABLE_READ">REPEATABLE_READ</option>
                                 <option value="SERIALIZABLE">SERIALIZABLE</option>
                             </select>
                             <button class="btn btn-info" onclick="changeIsolationLevel()">Применить</button>
                         </div>
+                    </div>
+                </div>
 
+                <div class="card shadow-sm mb-2 border-warning">
+                    <div class="card-header fw-bold py-1 bg-warning bg-opacity-10 d-flex justify-content-between align-items-center">
+                        <span>L2 JPA Cache (Infinispan + CDI Interceptor)</span>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="cacheLogSwitch" onchange="toggleCacheLogging()">
+                            <label class="form-check-label small" for="cacheLogSwitch">Логи</label>
+                        </div>
+                    </div>
+                    <div class="card-body py-2">
+                        <div id="cacheStatsText" class="small mb-2">Загрузка статистики...</div>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-outline-primary py-0" onclick="loadCacheStats()">Обновить</button>
+                            <button class="btn btn-sm btn-outline-secondary py-0" onclick="resetCacheStats()">Сбросить</button>
+                            <button class="btn btn-sm btn-outline-danger py-0" onclick="evictL2Cache()">Очистить кэш</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-danger">
+                    <div class="card-header fw-bold py-1 bg-danger bg-opacity-10">Тесты отказов 2PC (ADMIN)</div>
+                    <div class="card-body py-2 small">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chaosDbDownSwitch" onchange="toggleChaosDbDown()">
+                            <label class="form-check-label" for="chaosDbDownSwitch">Демо №2: Имитировать отказ БД</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chaosFailBetweenSwitch" onchange="toggleChaosFailBetween()">
+                            <label class="form-check-label" for="chaosFailBetweenSwitch">Демо №3: Глобальный <code>RuntimeException</code> между БД и MinIO</label>
+                        </div>
+                        <div class="text-muted mt-1">Демо №1 (отказ MinIO): выполни <code>docker stop minio</code> / <code>docker start minio</code>.</div>
                     </div>
                 </div>
             </div>
@@ -409,7 +450,8 @@
                             <th>ID</th>
                             <th>Статус</th>
                             <th>Пользователь</th>
-                            <th>Добавлено объектов</th>
+                            <th>Добавлено</th>
+                            <th>Файл (MinIO)</th>
                             <th>Детали ошибки</th>
                             <th>Время</th>
                         </tr>
@@ -420,7 +462,6 @@
             </div>
         </div>
     </div>
-</div>
 
 <!-- модалки -->
 
